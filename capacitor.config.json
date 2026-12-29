@@ -12,6 +12,10 @@
       "insetsHandling": "native",
       "style": "DEFAULT",
       "initialViewportFitValueHint": "cover"
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_lunacycle",
+      "iconColor": "#C95F78"
     }
   }
 }
