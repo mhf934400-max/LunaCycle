@@ -1,0 +1,34 @@
+{
+  "name": "lunacycle-capacitor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "LunaCycle private offline-first cycle tracker packaged with Capacitor 9 for Android",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "import:pwa": "node scripts/import-web-app.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "cap:add:android": "npx cap add android",
+    "cap:brand": "node scripts/apply-android-branding.mjs",
+    "cap:sync": "npm run build && npx cap sync android",
+    "cap:open": "npx cap open android",
+    "android:setup": "npm run import:pwa && npm run build && npx cap add android && node scripts/apply-android-branding.mjs && npx cap sync android",
+    "android:apk:debug": "cd android && ./gradlew assembleDebug",
+    "android:apk:debug:win": "cd android && gradlew.bat assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "vite": "^8.4.6"
+  }
+}

@@ -1,0 +1,2211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>LunaCycle — Private Cycle Tracker</title>
+  <meta name="description" content="A calm, private, offline-first cycle tracker with multi-profile support, phase care tips, predictions, and local PIN lock." />
+  <meta name="theme-color" content="#c95f78" id="themeColorMeta" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="LunaCycle" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <style>
+    :root {
+      --bg: #fbf6f5;
+      --bg-outer: #efe5e3;
+      --surface: #ffffff;
+      --surface-soft: #f7eeec;
+      --border: #eadad7;
+      --text: #2e2024;
+      --text-muted: #765f66;
+      --primary: #c95f78;
+      --primary-strong: #a9475f;
+      --primary-soft: #f9e3e8;
+      --fertile: #2f8b7e;
+      --fertile-soft: #def2ee;
+      --ovulation: #d9822b;
+      --ovulation-soft: #fcecd8;
+      --luteal: #7a66a8;
+      --luteal-soft: #ebe6f6;
+      --predicted-border: #d98095;
+      --danger: #b83b4a;
+      --shadow: 0 10px 30px rgba(64, 34, 42, 0.08);
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --nav-h: 68px;
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-t: env(safe-area-inset-top, 0px);
+    }
+
+    body.dark {
+      --bg: #171215;
+      --bg-outer: #0d0a0c;
+      --surface: #231b1f;
+      --surface-soft: #2e2329;
+      --border: #3d2e35;
+      --text: #f7edf0;
+      --text-muted: #b59aa3;
+      --primary: #e07b94;
+      --primary-strong: #ee94aa;
+      --primary-soft: #3c222a;
+      --fertile: #5ec2b3;
+      --fertile-soft: #1a3531;
+      --ovulation: #f0a856;
+      --ovulation-soft: #3d2c19;
+      --luteal: #a895d6;
+      --luteal-soft: #2c243d;
+      --predicted-border: #c97388;
+      --danger: #e46b79;
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-outer);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+      overflow-x: hidden;
+    }
+
+    @media (min-width: 500px) {
+      body {
+        padding: 16px 0;
+      }
+      .app-shell {
+        min-height: calc(100dvh - 32px);
+        max-height: calc(100dvh - 32px);
+        border-radius: 32px;
+        border: 1px solid var(--border);
+        overflow: hidden;
+      }
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + var(--safe-t)) 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: linear-gradient(155deg, #d86c80, #84446a);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(169, 71, 95, 0.25);
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.1;
+    }
+
+    .profile-chip-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .profile-select {
+      appearance: none;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0 14px 0 0;
+      cursor: pointer;
+      max-width: 150px;
+      text-overflow: ellipsis;
+      background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+                        linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+      background-position: calc(100% - 7px) 55%, calc(100% - 3px) 55%;
+      background-size: 4px 4px, 4px 4px;
+      background-repeat: no-repeat;
+    }
+    .profile-select:focus { outline: none; }
+    .profile-select option { background: var(--surface); color: var(--text); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .pill-btn:active { transform: scale(0.96); }
+    .pill-btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .icon-btn:active { transform: scale(0.94); }
+
+    /* Main scrolling area */
+    .main-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 16px calc(var(--nav-h) + var(--safe-b) + 22px);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.18s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(46, 32, 36, 0.03);
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Ring Hero */
+    .hero-card {
+      text-align: center;
+      padding: 20px 16px 18px;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      margin: 0 auto 12px;
+      display: grid;
+      place-items: center;
+    }
+    .ring-wrap svg {
+      transform: rotate(-90deg);
+      width: 210px;
+      height: 210px;
+    }
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .ring-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+    }
+    .ring-day {
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      margin: 2px 0;
+    }
+    .ring-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .phase-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .phase-menstrual { background: var(--primary-soft); color: var(--primary-strong); }
+    .phase-follicular { background: var(--fertile-soft); color: var(--fertile); }
+    .phase-ovulation { background: var(--ovulation-soft); color: var(--ovulation); }
+    .phase-luteal { background: var(--luteal-soft); color: var(--luteal); }
+    .phase-unknown { background: var(--surface-soft); color: var(--text-muted); }
+
+    .hero-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-danger {
+      background: transparent;
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+    .btn-sm {
+      font-size: 12.5px;
+      padding: 8px 12px;
+      border-radius: 10px;
+    }
+    .btn-block { width: 100%; }
+
+    /* Stats grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+    }
+    .stat-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .stat-value {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .stat-detail {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Care tip */
+    .tip-text {
+      font-size: 14px;
+      margin: 0;
+      color: var(--text);
+    }
+    .tip-note {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin: 8px 0 0;
+    }
+
+    /* Pills */
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.12s ease;
+    }
+    .chip.selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .chip.static { cursor: default; font-size: 12px; padding: 4px 10px; }
+
+    /* Onboarding card */
+    .onboard-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .input, textarea, select.field-select {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 14px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+    }
+    .input:focus, textarea:focus, select.field-select:focus {
+      outline: 2px solid var(--primary);
+      outline-offset: -1px;
+    }
+
+    /* Calendar */
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .cal-month-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+    .cal-cell {
+      aspect-ratio: 1;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      background: transparent;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+      padding: 0;
+    }
+    .cal-cell.empty { pointer-events: none; }
+    .cal-cell.today {
+      border-color: var(--text);
+      font-weight: 800;
+    }
+    .cal-cell.period {
+      background: var(--primary);
+      color: #fff;
+    }
+    .cal-cell.predicted {
+      background: var(--primary-soft);
+      border-style: dashed;
+      border-color: var(--predicted-border);
+      color: var(--primary-strong);
+    }
+    .cal-cell.fertile {
+      background: var(--fertile-soft);
+      color: var(--fertile);
+    }
+    .cal-cell.ovulation {
+      background: var(--ovulation-soft);
+      color: var(--ovulation);
+      border-color: var(--ovulation);
+    }
+    .cal-cell.has-log::after {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+      position: absolute;
+      bottom: 4px;
+      opacity: 0.85;
+    }
+    .cal-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+    .swatch.period { background: var(--primary); }
+    .swatch.predicted { background: var(--primary-soft); border: 1.5px dashed var(--predicted-border); }
+    .swatch.fertile { background: var(--fertile-soft); border: 1px solid var(--fertile); }
+    .swatch.ovulation { background: var(--ovulation-soft); border: 1.5px solid var(--ovulation); }
+
+    /* Log history items */
+    .log-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .log-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .log-item:first-child { padding-top: 0; }
+    .log-date {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .log-meta {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Settings rows */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .setting-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .setting-row:first-child { padding-top: 0; }
+    .setting-label {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .setting-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .setting-num {
+      width: 72px;
+      text-align: center;
+    }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 25px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      cursor: pointer;
+      background: var(--border);
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 19px;
+      width: 19px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--primary); }
+    .switch input:checked + .slider::before { transform: translateX(19px); }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 460px;
+      height: calc(var(--nav-h) + var(--safe-b));
+      padding-bottom: var(--safe-b);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 40;
+    }
+    @media (min-width: 500px) {
+      .bottom-nav {
+        position: absolute;
+        max-width: 100%;
+      }
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px 0;
+    }
+    .nav-btn.active { color: var(--primary); }
+    .nav-btn svg { width: 22px; height: 22px; }
+
+    /* Bottom Sheet Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 10, 14, 0.5);
+      z-index: 80;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 24px 24px 0 0;
+      padding: 12px 18px calc(24px + var(--safe-b));
+      animation: slideUp 0.2s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(36px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-handle {
+      width: 42px;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--border);
+      margin: 0 auto 12px;
+    }
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .sheet-header h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .field-group { margin-bottom: 14px; }
+    .field-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .range-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+    }
+
+    /* Cycle Table */
+    .cycle-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .cycle-table th {
+      text-align: left;
+      color: var(--text-muted);
+      font-weight: 700;
+      padding: 6px 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .cycle-table td {
+      padding: 8px 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .cycle-table tr:last-child td { border-bottom: none; }
+
+    /* PIN Lock Overlay */
+    .pin-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 120;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+    .pin-overlay.open { display: flex; }
+    .pin-dots {
+      display: flex;
+      gap: 14px;
+      margin: 20px 0 26px;
+    }
+    .pin-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--primary);
+      background: transparent;
+      transition: background 0.12s;
+    }
+    .pin-dot.filled { background: var(--primary); }
+    .pin-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 68px);
+      gap: 14px;
+    }
+    .pin-key {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 22px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pin-key:active { background: var(--primary-soft); }
+    .pin-error {
+      color: var(--danger);
+      font-size: 13px;
+      min-height: 20px;
+      margin-top: 12px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(64px + var(--safe-t));
+      left: 50%;
+      transform: translateX(-50%) translateY(-12px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 150;
+      max-width: 90%;
+      text-align: center;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .install-step {
+      background: var(--surface-soft);
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
+      margin-bottom: 9px;
+      font-size: 13px;
+    }
+    .install-step strong { display: block; margin-bottom: 3px; }
+    .muted { color: var(--text-muted); font-size: 12.5px; }
+    .chart-box { width: 100%; overflow-x: auto; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="rgba(255,255,255,0.85)" stroke-width="2" />
+            <path d="M12 3a9 9 0 0 1 7.6 4.2" stroke="#ffd4bc" stroke-width="2.2" stroke-linecap="round" />
+            <path d="M14.8 14.9A4.4 4.4 0 1 1 11.4 7.7a3.6 3.6 0 0 0 3.4 7.2z" fill="#fff"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>LunaCycle</h1>
+          <div class="profile-chip-row">
+            <select id="profileSelect" class="profile-select" aria-label="Active profile"></select>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="installBtn" class="pill-btn primary" type="button" title="Install app">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span>Install</span>
+        </button>
+        <button id="themeToggleBtn" class="icon-btn" type="button" aria-label="Toggle dark mode" title="Toggle theme">
+          <svg id="themeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-scroll" id="mainScroll">
+      <!-- TODAY VIEW -->
+      <section id="view-today" class="view active">
+        <div id="onboardingCard" class="card" style="display:none;">
+          <div class="card-title">Welcome to LunaCycle</div>
+          <p class="tip-text">Pick the first day of the last period to unlock cycle day tracking, phase tips, and predictions—or load sample data to explore.</p>
+          <div class="onboard-row">
+            <input type="date" id="onboardDate" class="input" />
+            <button id="onboardSaveBtn" class="btn btn-primary" type="button">Start</button>
+          </div>
+          <div style="margin-top:10px; display:flex; gap:8px;">
+            <button id="loadSampleBtn" class="btn btn-sm" type="button">Load Sample Data</button>
+          </div>
+        </div>
+
+        <div class="card hero-card">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 210 210" aria-hidden="true">
+              <circle cx="105" cy="105" r="88" stroke="var(--surface-soft)" stroke-width="14" fill="none" />
+              <circle id="progressRing" cx="105" cy="105" r="88" stroke="var(--primary)" stroke-width="14" stroke-linecap="round" fill="none" stroke-dasharray="552.92" stroke-dashoffset="552.92" />
+            </svg>
+            <div class="ring-center">
+              <div class="ring-label" id="ringLabel">CYCLE DAY</div>
+              <div class="ring-day" id="ringDay">—</div>
+              <div class="ring-sub" id="ringSub">Log a period to begin</div>
+            </div>
+          </div>
+          <div id="phaseBadge" class="phase-badge phase-unknown">Getting Started</div>
+          <div class="hero-actions">
+            <button id="quickPeriodBtn" class="btn btn-primary" type="button">Period Started</button>
+            <button id="quickLogTodayBtn" class="btn" type="button">Log Today</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Next Predicted Period</div>
+            <div class="stat-value" id="nextPeriodValue">—</div>
+            <div class="stat-detail" id="nextPeriodDetail">Needs 1 logged period</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Est. Fertile Window</div>
+            <div class="stat-value" id="fertileValue">—</div>
+            <div class="stat-detail" id="fertileDetail">Ovulation estimate</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span id="tipHeading">Phase Care Tip</span>
+            <span id="tipPhaseTag" class="muted"></span>
+          </div>
+          <p class="tip-text" id="tipText">All entries stay strictly on this device. Start by logging the first day of a period or tapping any date on the calendar.</p>
+          <p class="tip-note">Predictions are estimates based on logged averages and are not intended for medical diagnosis or contraception.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Recent Logged Symptoms</span>
+            <button class="pill-btn" id="jumpLogBtn" type="button" style="padding:3px 9px; font-size:11px;">View all</button>
+          </div>
+          <div id="recentSymptomsWrap" class="chip-row">
+            <span class="muted">No symptoms logged yet.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- CALENDAR VIEW -->
+      <section id="view-calendar" class="view">
+        <div class="card">
+          <div class="cal-header">
+            <button id="prevMonthBtn" class="icon-btn" type="button" aria-label="Previous month">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <div class="cal-month-title" id="calMonthTitle">Month Year</div>
+            <button id="nextMonthBtn" class="icon-btn" type="button" aria-label="Next month">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+          <div class="cal-weekdays">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          </div>
+          <div id="calGrid" class="cal-grid"></div>
+          <div class="cal-legend">
+            <span class="legend-item"><span class="swatch period"></span>Logged Period</span>
+            <span class="legend-item"><span class="swatch predicted"></span>Predicted</span>
+            <span class="legend-item"><span class="swatch fertile"></span>Fertile</span>
+            <span class="legend-item"><span class="swatch ovulation"></span>Ovulation</span>
+            <span class="legend-item">• Has Log</span>
+          </div>
+          <div style="margin-top:12px; text-align:center;">
+            <button id="calTodayBtn" class="btn btn-sm" type="button">Jump to Today</button>
+          </div>
+        </div>
+        <p class="muted" style="text-align:center; margin-top:4px;">Tap any date to add or edit flow, moods, symptoms, energy, pain, or notes.</p>
+      </section>
+
+      <!-- LOG VIEW -->
+      <section id="view-log" class="view">
+        <div class="card">
+          <div class="card-title">Quick Log</div>
+          <div class="onboard-row" style="margin-top:0;">
+            <input type="date" id="quickLogDatePicker" class="input" />
+            <button id="openDateLogBtn" class="btn btn-primary" type="button">Open</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <span>Recent Entries</span>
+            <span id="logCountLabel" class="muted">0 entries</span>
+          </div>
+          <div id="logListWrap">
+            <p class="muted" style="margin:0;">No daily entries recorded yet.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS & ANALYTICS VIEW -->
+      <section id="view-settings" class="view">
+        <div class="card">
+          <div class="card-title">Profiles</div>
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button id="addProfileBtn" class="btn btn-primary btn-sm" type="button">+ Add Profile</button>
+            <button id="renameProfileBtn" class="btn btn-sm" type="button">Rename Current</button>
+            <button id="deleteProfileBtn" class="btn btn-danger btn-sm" type="button">Delete</button>
+          </div>
+          <p class="muted" style="margin:0;">Each profile stores separate cycle dates, logs, and settings on this device.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Cycle Settings</div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Default Cycle Length</div>
+              <div class="setting-desc">Days from period start to next start</div>
+            </div>
+            <input type="number" id="cycleLenInput" class="input setting-num" min="18" max="60" />
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Default Period Length</div>
+              <div class="setting-desc">Typical number of bleeding days</div>
+            </div>
+            <input type="number" id="periodLenInput" class="input setting-num" min="1" max="14" />
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Auto-Average History</div>
+              <div class="setting-desc">Adjust predictions using past cycles</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="autoAvgToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Cycle History & Averages</span>
+            <span id="avgSummaryText" class="muted">—</span>
+          </div>
+          <div id="cycleChartBox" class="chart-box" style="margin-bottom:10px;"></div>
+          <div id="cycleHistoryWrap">
+            <p class="muted" style="margin:0;">Log at least one period to see cycle history.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Privacy & Reminders</div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">4-Digit PIN Lock</div>
+              <div class="setting-desc" id="pinStatusDesc">Off — tap to set a local privacy PIN</div>
+            </div>
+            <div class="btn-row">
+              <button id="pinSetBtn" class="btn btn-sm" type="button">Set PIN</button>
+              <button id="pinClearBtn" class="btn btn-danger btn-sm" type="button" style="display:none;">Off</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Lock App Now</div>
+              <div class="setting-desc">Show PIN lock screen immediately</div>
+            </div>
+            <button id="lockNowBtn" class="btn btn-sm" type="button">Lock</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Reminder Preview</div>
+              <div class="setting-desc">Days before predicted period to flag</div>
+            </div>
+            <input type="number" id="reminderDaysInput" class="input setting-num" min="0" max="7" />
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Test Browser Notification</div>
+              <div class="setting-desc">Local preview only (no push server)</div>
+            </div>
+            <button id="testNotifBtn" class="btn btn-sm" type="button">Test</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Data Backup & Export</div>
+          <div class="btn-row">
+            <button id="exportJsonBtn" class="btn btn-sm" type="button">Export JSON</button>
+            <button id="importJsonBtn" class="btn btn-sm" type="button">Import JSON</button>
+            <button id="exportCsvBtn" class="btn btn-sm" type="button">Export CSV</button>
+            <button id="clearProfileBtn" class="btn btn-danger btn-sm" type="button">Clear Profile Data</button>
+          </div>
+          <input type="file" id="importFileInput" accept="application/json,.json" style="display:none;" />
+          <p class="muted" style="margin:10px 0 0;">Status: <span id="swStatusText">Checking offline cache…</span></p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-btn active" data-tab="today" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span>Today</span>
+      </button>
+      <button class="nav-btn" data-tab="calendar" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span>Calendar</span>
+      </button>
+      <button class="nav-btn" data-tab="log" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>Log</span>
+      </button>
+      <button class="nav-btn" data-tab="settings" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Daily Log Sheet -->
+  <div id="logModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="logSheetTitle">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 id="logSheetTitle">Daily Log</h2>
+        <button id="closeLogModalBtn" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="setting-row" style="padding-top:0;">
+        <div>
+          <div class="setting-label">Period Day</div>
+          <div class="setting-desc">Mark this date as a bleeding day</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="logPeriodToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="field-group" style="margin-top:12px;">
+        <span class="field-label">Flow Level</span>
+        <div id="flowChips" class="chip-row"></div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Mood</span>
+        <div id="moodChips" class="chip-row"></div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Symptoms</span>
+        <div id="symptomChips" class="chip-row"></div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Energy Level: <span id="energyVal">3</span> / 5</span>
+        <div class="range-row">
+          <span class="muted">Low</span>
+          <input type="range" id="energySlider" min="1" max="5" step="1" value="3" />
+          <span class="muted">High</span>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Pain / Cramps: <span id="painVal">1</span> / 5</span>
+        <div class="range-row">
+          <span class="muted">None</span>
+          <input type="range" id="painSlider" min="1" max="5" step="1" value="1" />
+          <span class="muted">Severe</span>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="logNotesInput">Notes</label>
+        <textarea id="logNotesInput" rows="3" placeholder="Cravings, sleep, medication, reminders…"></textarea>
+      </div>
+
+      <div style="display:flex; gap:10px;">
+        <button id="saveLogBtn" class="btn btn-primary" style="flex:1;" type="button">Save Entry</button>
+        <button id="deleteLogBtn" class="btn btn-danger" type="button">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install Guide Modal -->
+  <div id="installModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="installSheetTitle">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2 id="installSheetTitle">Install LunaCycle</h2>
+        <button id="closeInstallModalBtn" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="nativePromptWrap" style="display:none; margin-bottom:12px;">
+        <button id="triggerNativeInstallBtn" class="btn btn-primary btn-block" type="button">Install App Now</button>
+      </div>
+      <div class="install-step">
+        <strong>iPhone / iPad (Safari)</strong>
+        Open this hosted HTTPS page in Safari, tap the <b>Share</b> icon, then choose <b>Add to Home Screen</b>.
+      </div>
+      <div class="install-step">
+        <strong>Android (Chrome)</strong>
+        Tap Chrome's menu (⋮) and select <b>Install app</b> or <b>Add to Home screen</b>.
+      </div>
+      <div class="install-step">
+        <strong>Windows / Mac (Chrome or Edge)</strong>
+        Run <code>start-local.bat</code> or <code>./start-local.sh</code> (or open the hosted HTTPS link), then click the install icon in the browser address bar.
+      </div>
+      <div class="install-step">
+        <strong>Need a native Android .apk?</strong>
+        Host this unzipped folder on HTTPS (e.g., Netlify Drop or GitHub Pages), then pass the URL into <b>PWABuilder</b> or use the included <code>capacitor.config.json</code> with Capacitor.
+      </div>
+    </div>
+  </div>
+
+  <!-- PIN Lock Overlay -->
+  <div id="pinOverlay" class="pin-overlay" role="dialog" aria-modal="true">
+    <div class="brand-mark" style="width:48px; height:48px; border-radius:15px; margin-bottom:12px;">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+        <rect x="5" y="11" width="14" height="10" rx="2.5" stroke="#fff" stroke-width="2"/>
+        <path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h2 id="pinTitle" style="margin:0; font-size:20px;">Enter Privacy PIN</h2>
+    <p id="pinSubtitle" class="muted" style="margin:6px 0 0;">Unlock LunaCycle on this device</p>
+    <div class="pin-dots" id="pinDots">
+      <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+    </div>
+    <div class="pin-pad" id="pinPad">
+      <button class="pin-key" data-digit="1" type="button">1</button>
+      <button class="pin-key" data-digit="2" type="button">2</button>
+      <button class="pin-key" data-digit="3" type="button">3</button>
+      <button class="pin-key" data-digit="4" type="button">4</button>
+      <button class="pin-key" data-digit="5" type="button">5</button>
+      <button class="pin-key" data-digit="6" type="button">6</button>
+      <button class="pin-key" data-digit="7" type="button">7</button>
+      <button class="pin-key" data-digit="8" type="button">8</button>
+      <button class="pin-key" data-digit="9" type="button">9</button>
+      <button class="pin-key" id="pinCancelBtn" type="button" style="font-size:13px;">Cancel</button>
+      <button class="pin-key" data-digit="0" type="button">0</button>
+      <button class="pin-key" id="pinBackBtn" type="button" style="font-size:18px;">⌫</button>
+    </div>
+    <div class="pin-error" id="pinError"></div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'lunacycle_pwa_v1';
+      const FLOW_OPTIONS = ['Spotting', 'Light', 'Medium', 'Heavy'];
+      const MOOD_OPTIONS = ['Calm', 'Happy', 'Sensitive', 'Irritable', 'Tired', 'Anxious', 'Focused'];
+      const SYMPTOM_OPTIONS = ['Cramps', 'Headache', 'Bloating', 'Fatigue', 'Backache', 'Tender Breasts', 'Cravings', 'Acne', 'Nausea'];
+
+      const PHASE_TIPS = {
+        menstrual: 'Warmth (heating pad or warm tea), gentle stretching, hydration, and iron-rich meals can help ease cramps and fatigue. Extra patience and rest go a long way.',
+        follicular: 'Energy and mood often lift during this phase. It is a great window for outdoor walks, trying new activities, tackling busy days, and fresh whole foods.',
+        ovulation: 'Peak energy and social comfort are common for many people around ovulation. Keep water handy, prioritize good sleep, and note any subtle mid-cycle twinges.',
+        luteal: 'Energy may wind down before the next period. Cozy routines, steady balanced snacks, magnesium-rich foods, and lighter schedules can make a noticeable difference.'
+      };
+
+      const esc = (str) => String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+      // Timezone-safe local date helpers
+      function todayStr() {
+        const d = new Date();
+        return formatYMD(d);
+      }
+      function formatYMD(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+      function parseYMD(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+      function addDays(str, delta) {
+        const d = parseYMD(str);
+        d.setDate(d.getDate() + delta);
+        return formatYMD(d);
+      }
+      function diffDays(a, b) {
+        const da = parseYMD(a);
+        const db = parseYMD(b);
+        return Math.round((db - da) / 86400000);
+      }
+      function prettyDate(str, withYear = false) {
+        const d = parseYMD(str);
+        return d.toLocaleDateString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          ...(withYear ? { year: 'numeric' } : {})
+        });
+      }
+      function uid() {
+        return 'p_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+      }
+
+      function defaultProfile(name = 'My Girl') {
+        return {
+          id: uid(),
+          name,
+          cycleLength: 28,
+          periodLength: 5,
+          autoAverage: true,
+          reminderDays: 2,
+          logs: {}
+        };
+      }
+
+      function defaultState() {
+        const p = defaultProfile('Default Profile');
+        return {
+          activeProfileId: p.id,
+          profiles: [p],
+          darkMode: false,
+          pin: null
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.profiles) || parsed.profiles.length === 0) {
+            return defaultState();
+          }
+          return parsed;
+        } catch {
+          return defaultState();
+        }
+      }
+
+      let state = loadState();
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          showToast('Storage full — please export a JSON backup.');
+        }
+      }
+
+      function getProfile() {
+        let p = state.profiles.find((x) => x.id === state.activeProfileId);
+        if (!p) {
+          p = state.profiles[0];
+          state.activeProfileId = p.id;
+        }
+        return p;
+      }
+
+      // Build grouped period clusters from logged period days
+      function getPeriodClusters(profile) {
+        const days = Object.keys(profile.logs)
+          .filter((d) => profile.logs[d] && profile.logs[d].isPeriod)
+          .sort();
+        if (days.length === 0) return [];
+        const clusters = [];
+        let cur = { start: days[0], end: days[0], days: [days[0]] };
+        for (let i = 1; i < days.length; i++) {
+          const gap = diffDays(cur.end, days[i]);
+          if (gap <= 2) {
+            cur.end = days[i];
+            cur.days.push(days[i]);
+          } else {
+            clusters.push(cur);
+            cur = { start: days[i], end: days[i], days: [days[i]] };
+          }
+        }
+        clusters.push(cur);
+        return clusters;
+      }
+
+      function computeCycleStats(profile) {
+        const clusters = getPeriodClusters(profile);
+        const completedCycles = [];
+        for (let i = 0; i < clusters.length - 1; i++) {
+          const len = diffDays(clusters[i].start, clusters[i + 1].start);
+          if (len >= 15 && len <= 75) {
+            completedCycles.push({
+              start: clusters[i].start,
+              end: addDays(clusters[i + 1].start, -1),
+              length: len,
+              periodLen: diffDays(clusters[i].start, clusters[i].end) + 1
+            });
+          }
+        }
+        const periodLens = clusters.map((c) => diffDays(c.start, c.end) + 1).filter((n) => n >= 1 && n <= 14);
+
+        const avgCycle = completedCycles.length
+          ? Math.round(completedCycles.reduce((s, c) => s + c.length, 0) / completedCycles.length)
+          : profile.cycleLength;
+        const avgPeriod = periodLens.length
+          ? Math.round(periodLens.reduce((s, n) => s + n, 0) / periodLens.length)
+          : profile.periodLength;
+
+        const effectiveCycle = (profile.autoAverage && completedCycles.length) ? avgCycle : profile.cycleLength;
+        const effectivePeriod = (profile.autoAverage && periodLens.length) ? avgPeriod : profile.periodLength;
+
+        const lastCluster = clusters.length ? clusters[clusters.length - 1] : null;
+        const today = todayStr();
+
+        if (!lastCluster) {
+          return {
+            hasData: false,
+            clusters,
+            completedCycles,
+            avgCycle,
+            avgPeriod,
+            effectiveCycle,
+            effectivePeriod
+          };
+        }
+
+        const cycleDay = diffDays(lastCluster.start, today) + 1;
+        const nextPeriod = addDays(lastCluster.start, effectiveCycle);
+        // Project forward if overdue by full cycle length for future calendar markers
+        let rollingStart = lastCluster.start;
+        while (diffDays(rollingStart, today) >= effectiveCycle) {
+          rollingStart = addDays(rollingStart, effectiveCycle);
+        }
+        const predictedStarts = [];
+        for (let k = 1; k <= 4; k++) {
+          predictedStarts.push(addDays(lastCluster.start, effectiveCycle * k));
+        }
+        const daysUntilNext = diffDays(today, nextPeriod);
+
+        // Estimate ovulation ~14 days before next period (clamped sensibly)
+        const ovOffset = Math.max(8, effectiveCycle - 14);
+        const ovulationDay = addDays(lastCluster.start, ovOffset);
+        const fertileStart = addDays(ovulationDay, -5);
+        const fertileEnd = addDays(ovulationDay, 1);
+
+        let phaseKey = 'follicular';
+        let phaseLabel = 'Follicular Phase';
+        if (cycleDay >= 1 && cycleDay <= effectivePeriod) {
+          phaseKey = 'menstrual';
+          phaseLabel = 'Menstrual Phase';
+        } else if (cycleDay >= ovOffset - 1 && cycleDay <= ovOffset + 2) {
+          phaseKey = 'ovulation';
+          phaseLabel = 'Ovulation Window';
+        } else if (cycleDay > ovOffset + 2) {
+          phaseKey = 'luteal';
+          phaseLabel = 'Luteal Phase';
+        }
+
+        const predictedPeriodSet = new Set();
+        const fertileSet = new Set();
+        const ovulationSet = new Set();
+
+        for (let cycleIdx = 0; cycleIdx <= 4; cycleIdx++) {
+          const cStart = addDays(lastCluster.start, effectiveCycle * cycleIdx);
+          if (cycleIdx >= 1) {
+            for (let d = 0; d < effectivePeriod; d++) {
+              predictedPeriodSet.add(addDays(cStart, d));
+            }
+          }
+          const ov = addDays(cStart, ovOffset);
+          ovulationSet.add(ov);
+          for (let d = -5; d <= 1; d++) {
+            fertileSet.add(addDays(ov, d));
+          }
+        }
+
+        return {
+          hasData: true,
+          clusters,
+          completedCycles,
+          avgCycle,
+          avgPeriod,
+          effectiveCycle,
+          effectivePeriod,
+          lastCluster,
+          cycleDay,
+          nextPeriod,
+          daysUntilNext,
+          ovulationDay,
+          fertileStart,
+          fertileEnd,
+          phaseKey,
+          phaseLabel,
+          predictedPeriodSet,
+          fertileSet,
+          ovulationSet
+        };
+      }
+
+      // Toast
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+      }
+
+      // Theme
+      function applyTheme() {
+        document.body.classList.toggle('dark', !!state.darkMode);
+        document.getElementById('themeColorMeta').setAttribute('content', state.darkMode ? '#171215' : '#c95f78');
+        const icon = document.getElementById('themeIcon');
+        icon.innerHTML = state.darkMode
+          ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
+          : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+      }
+
+      // Rendering
+      let calYear = new Date().getFullYear();
+      let calMonth = new Date().getMonth();
+
+      function renderAll() {
+        const profile = getProfile();
+        const stats = computeCycleStats(profile);
+        renderProfileSelector();
+        renderToday(profile, stats);
+        renderCalendar(profile, stats);
+        renderLogList(profile);
+        renderSettings(profile, stats);
+      }
+
+      function renderProfileSelector() {
+        const sel = document.getElementById('profileSelect');
+        sel.innerHTML = state.profiles
+          .map((p) => `<option value="${esc(p.id)}"${p.id === state.activeProfileId ? ' selected' : ''}>${esc(p.name)}</option>`)
+          .join('');
+      }
+
+      function renderToday(profile, stats) {
+        const onboard = document.getElementById('onboardingCard');
+        const ring = document.getElementById('progressRing');
+        const ringLabel = document.getElementById('ringLabel');
+        const ringDay = document.getElementById('ringDay');
+        const ringSub = document.getElementById('ringSub');
+        const badge = document.getElementById('phaseBadge');
+        const quickBtn = document.getElementById('quickPeriodBtn');
+        const circ = 2 * Math.PI * 88;
+
+        const today = todayStr();
+        const todayLog = profile.logs[today];
+        quickBtn.textContent = (todayLog && todayLog.isPeriod) ? 'Period Logged Today ✓' : 'Period Started';
+
+        if (!stats.hasData) {
+          onboard.style.display = 'block';
+          document.getElementById('onboardDate').value = today;
+          ring.style.strokeDashoffset = String(circ);
+          ring.style.stroke = 'var(--primary)';
+          ringLabel.textContent = 'CYCLE DAY';
+          ringDay.textContent = '—';
+          ringSub.textContent = 'Log a period to begin';
+          badge.className = 'phase-badge phase-unknown';
+          badge.textContent = 'Getting Started';
+          document.getElementById('nextPeriodValue').textContent = '—';
+          document.getElementById('nextPeriodDetail').textContent = 'Needs 1 logged period';
+          document.getElementById('fertileValue').textContent = '—';
+          document.getElementById('fertileDetail').textContent = 'Ovulation estimate';
+          document.getElementById('tipPhaseTag').textContent = '';
+          document.getElementById('tipText').textContent = 'All entries stay strictly on this device. Start by logging the first day of a period or tapping any date on the calendar.';
+        } else {
+          onboard.style.display = 'none';
+          const ratio = Math.max(0.03, Math.min(1, stats.cycleDay / stats.effectiveCycle));
+          ring.style.strokeDashoffset = String(circ * (1 - ratio));
+          const phaseColors = {
+            menstrual: 'var(--primary)',
+            follicular: 'var(--fertile)',
+            ovulation: 'var(--ovulation)',
+            luteal: 'var(--luteal)'
+          };
+          ring.style.stroke = phaseColors[stats.phaseKey] || 'var(--primary)';
+          ringLabel.textContent = 'CYCLE DAY';
+          ringDay.textContent = stats.cycleDay > 0 ? String(stats.cycleDay) : '—';
+          ringSub.textContent = `of ~${stats.effectiveCycle} days`;
+
+          badge.className = `phase-badge phase-${stats.phaseKey}`;
+          badge.textContent = stats.phaseLabel;
+
+          if (stats.daysUntilNext > 0) {
+            document.getElementById('nextPeriodValue').textContent = `${stats.daysUntilNext}d`;
+            document.getElementById('nextPeriodDetail').textContent = prettyDate(stats.nextPeriod);
+          } else if (stats.daysUntilNext === 0) {
+            document.getElementById('nextPeriodValue').textContent = 'Today';
+            document.getElementById('nextPeriodDetail').textContent = prettyDate(stats.nextPeriod);
+          } else {
+            document.getElementById('nextPeriodValue').textContent = `${Math.abs(stats.daysUntilNext)}d late`;
+            document.getElementById('nextPeriodDetail').textContent = `Est. ${prettyDate(stats.nextPeriod)}`;
+          }
+
+          document.getElementById('fertileValue').textContent = prettyDate(stats.fertileStart);
+          document.getElementById('fertileDetail').textContent = `to ${prettyDate(stats.fertileEnd)}`;
+          document.getElementById('tipPhaseTag').textContent = stats.phaseLabel;
+          let tip = PHASE_TIPS[stats.phaseKey];
+          if (stats.daysUntilNext >= 0 && stats.daysUntilNext <= profile.reminderDays) {
+            tip = `Reminder: next period is estimated ${stats.daysUntilNext === 0 ? 'today' : `in ${stats.daysUntilNext} day${stats.daysUntilNext === 1 ? '' : 's'}`}. ` + tip;
+          }
+          document.getElementById('tipText').textContent = tip;
+        }
+
+        // Recent symptoms
+        const recentWrap = document.getElementById('recentSymptomsWrap');
+        const entries = Object.keys(profile.logs).sort().reverse().slice(0, 7);
+        const symSet = new Set();
+        entries.forEach((d) => {
+          const l = profile.logs[d];
+          if (l && Array.isArray(l.symptoms)) l.symptoms.forEach((s) => symSet.add(s));
+        });
+        if (symSet.size === 0) {
+          recentWrap.innerHTML = '<span class="muted">No symptoms logged in recent entries.</span>';
+        } else {
+          recentWrap.innerHTML = Array.from(symSet).map((s) => `<span class="chip static">${esc(s)}</span>`).join('');
+        }
+      }
+
+      function renderCalendar(profile, stats) {
+        const title = new Date(calYear, calMonth, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+        document.getElementById('calMonthTitle').textContent = title;
+        const grid = document.getElementById('calGrid');
+        const firstDow = new Date(calYear, calMonth, 1).getDay();
+        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+        const today = todayStr();
+
+        const cells = [];
+        for (let i = 0; i < firstDow; i++) {
+          cells.push('<div class="cal-cell empty"></div>');
+        }
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dateStr = formatYMD(new Date(calYear, calMonth, d));
+          const log = profile.logs[dateStr];
+          const classes = ['cal-cell'];
+          if (dateStr === today) classes.push('today');
+          if (log && log.isPeriod) {
+            classes.push('period');
+          } else if (stats.hasData && stats.predictedPeriodSet.has(dateStr)) {
+            classes.push('predicted');
+          } else if (stats.hasData && stats.ovulationSet.has(dateStr)) {
+            classes.push('ovulation');
+          } else if (stats.hasData && stats.fertileSet.has(dateStr)) {
+            classes.push('fertile');
+          }
+          const hasExtra = log && (log.flow || (log.moods && log.moods.length) || (log.symptoms && log.symptoms.length) || (log.notes && log.notes.trim()));
+          if (hasExtra) classes.push('has-log');
+          cells.push(`<button type="button" class="${classes.join(' ')}" data-date="${dateStr}" aria-label="${prettyDate(dateStr, true)}">${d}</button>`);
+        }
+        grid.innerHTML = cells.join('');
+      }
+
+      function renderLogList(profile) {
+        const dates = Object.keys(profile.logs).sort().reverse();
+        document.getElementById('logCountLabel').textContent = `${dates.length} ${dates.length === 1 ? 'entry' : 'entries'}`;
+        const wrap = document.getElementById('logListWrap');
+        if (!dates.length) {
+          wrap.innerHTML = '<p class="muted" style="margin:0;">No daily entries recorded yet. Tap "Open" above or pick a date in Calendar.</p>';
+          return;
+        }
+        wrap.innerHTML = dates.slice(0, 40).map((d) => {
+          const l = profile.logs[d];
+          const tags = [];
+          if (l.isPeriod) tags.push(l.flow ? `Period (${l.flow})` : 'Period');
+          else if (l.flow) tags.push(l.flow);
+          if (l.moods && l.moods.length) tags.push(l.moods.join(', '));
+          if (l.symptoms && l.symptoms.length) tags.push(l.symptoms.join(', '));
+          const notePreview = l.notes ? `<div class="log-meta" style="font-style:italic;">"${esc(l.notes.slice(0, 70))}${l.notes.length > 70 ? '…' : ''}"</div>` : '';
+          return `
+            <div class="log-item" data-date="${d}">
+              <div>
+                <div class="log-date">${prettyDate(d, true)}</div>
+                <div class="log-meta">${esc(tags.join(' · ') || 'Logged check-in')}</div>
+                ${notePreview}
+              </div>
+              <div class="muted" style="white-space:nowrap;">E:${l.energy ?? 3} P:${l.pain ?? 1}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderSettings(profile, stats) {
+        document.getElementById('cycleLenInput').value = profile.cycleLength;
+        document.getElementById('periodLenInput').value = profile.periodLength;
+        document.getElementById('autoAvgToggle').checked = !!profile.autoAverage;
+        document.getElementById('reminderDaysInput').value = profile.reminderDays ?? 2;
+        document.getElementById('deleteProfileBtn').disabled = state.profiles.length <= 1;
+
+        document.getElementById('pinStatusDesc').textContent = state.pin
+          ? 'Active — unlocks with your 4-digit PIN'
+          : 'Off — tap to set a local privacy PIN';
+        document.getElementById('pinSetBtn').textContent = state.pin ? 'Change' : 'Set PIN';
+        document.getElementById('pinClearBtn').style.display = state.pin ? 'inline-flex' : 'none';
+        document.getElementById('lockNowBtn').disabled = !state.pin;
+
+        document.getElementById('avgSummaryText').textContent = stats.hasData
+          ? `Avg ${stats.avgCycle}d cycle · ${stats.avgPeriod}d period`
+          : '—';
+
+        const chartBox = document.getElementById('cycleChartBox');
+        if (stats.completedCycles.length === 0) {
+          chartBox.innerHTML = '';
+        } else {
+          const slice = stats.completedCycles.slice(-8);
+          const maxLen = Math.max(32, ...slice.map((c) => c.length));
+          const barW = 30;
+          const gap = 14;
+          const w = slice.length * (barW + gap) + 20;
+          const h = 115;
+          const bars = slice.map((c, idx) => {
+            const x = 10 + idx * (barW + gap);
+            const bh = Math.round((c.length / maxLen) * 72);
+            const y = 86 - bh;
+            const label = prettyDate(c.start).split(' ')[0] + ' ' + parseYMD(c.start).getDate();
+            return `
+              <rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="6" fill="var(--primary)" opacity="0.88" />
+              <text x="${x + barW / 2}" y="${y - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">${c.length}</text>
+              <text x="${x + barW / 2}" y="103" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">${esc(label)}</text>
+            `;
+          }).join('');
+          chartBox.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Cycle length bar chart">${bars}</svg>`;
+        }
+
+        const histWrap = document.getElementById('cycleHistoryWrap');
+        if (!stats.clusters.length) {
+          histWrap.innerHTML = '<p class="muted" style="margin:0;">Log at least one period to see cycle history.</p>';
+        } else {
+          const rows = stats.clusters.slice().reverse().slice(0, 8).map((c) => {
+            const match = stats.completedCycles.find((cc) => cc.start === c.start);
+            const pLen = diffDays(c.start, c.end) + 1;
+            return `<tr>
+              <td>${prettyDate(c.start, true)}</td>
+              <td>${pLen}d</td>
+              <td>${match ? match.length + 'd' : 'Current'}</td>
+            </tr>`;
+          }).join('');
+          histWrap.innerHTML = `
+            <table class="cycle-table">
+              <thead><tr><th>Start Date</th><th>Period</th><th>Cycle</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>`;
+        }
+      }
+
+      // Tabs
+      function switchTab(tab) {
+        document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+        document.getElementById(`view-${tab}`).classList.add('active');
+        document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+        document.getElementById('mainScroll').scrollTop = 0;
+      }
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.getElementById('jumpLogBtn').addEventListener('click', () => switchTab('log'));
+
+      // Daily log sheet state
+      let activeLogDate = todayStr();
+      let draftFlow = '';
+      let draftMoods = new Set();
+      let draftSymptoms = new Set();
+
+      function renderChipGroup(containerId, options, selectedSetOrStr, isSingle, onToggle) {
+        const el = document.getElementById(containerId);
+        el.innerHTML = options.map((opt) => {
+          const isSel = isSingle ? selectedSetOrStr === opt : selectedSetOrStr.has(opt);
+          return `<button type="button" class="chip${isSel ? ' selected' : ''}" data-val="${esc(opt)}">${esc(opt)}</button>`;
+        }).join('');
+        el.querySelectorAll('.chip').forEach((btn) => {
+          btn.addEventListener('click', () => onToggle(btn.dataset.val));
+        });
+      }
+
+      function openLogSheet(dateStr) {
+        activeLogDate = dateStr;
+        const profile = getProfile();
+        const existing = profile.logs[dateStr] || {};
+        document.getElementById('logSheetTitle').textContent = prettyDate(dateStr, true);
+        document.getElementById('logPeriodToggle').checked = !!existing.isPeriod;
+        draftFlow = existing.flow || '';
+        draftMoods = new Set(existing.moods || []);
+        draftSymptoms = new Set(existing.symptoms || []);
+        const energy = existing.energy ?? 3;
+        const pain = existing.pain ?? 1;
+        document.getElementById('energySlider').value = energy;
+        document.getElementById('energyVal').textContent = energy;
+        document.getElementById('painSlider').value = pain;
+        document.getElementById('painVal').textContent = pain;
+        document.getElementById('logNotesInput').value = existing.notes || '';
+        document.getElementById('deleteLogBtn').style.display = profile.logs[dateStr] ? 'inline-flex' : 'none';
+
+        const redrawChips = () => {
+          renderChipGroup('flowChips', FLOW_OPTIONS, draftFlow, true, (val) => {
+            draftFlow = (draftFlow === val) ? '' : val;
+            if (draftFlow) document.getElementById('logPeriodToggle').checked = true;
+            redrawChips();
+          });
+          renderChipGroup('moodChips', MOOD_OPTIONS, draftMoods, false, (val) => {
+            if (draftMoods.has(val)) draftMoods.delete(val); else draftMoods.add(val);
+            redrawChips();
+          });
+          renderChipGroup('symptomChips', SYMPTOM_OPTIONS, draftSymptoms, false, (val) => {
+            if (draftSymptoms.has(val)) draftSymptoms.delete(val); else draftSymptoms.add(val);
+            redrawChips();
+          });
+        };
+        redrawChips();
+        document.getElementById('logModal').classList.add('open');
+      }
+
+      function closeLogSheet() {
+        document.getElementById('logModal').classList.remove('open');
+      }
+
+      document.getElementById('closeLogModalBtn').addEventListener('click', closeLogSheet);
+      document.getElementById('logModal').addEventListener('click', (e) => {
+        if (e.target.id === 'logModal') closeLogSheet();
+      });
+      document.getElementById('energySlider').addEventListener('input', (e) => {
+        document.getElementById('energyVal').textContent = e.target.value;
+      });
+      document.getElementById('painSlider').addEventListener('input', (e) => {
+        document.getElementById('painVal').textContent = e.target.value;
+      });
+
+      document.getElementById('saveLogBtn').addEventListener('click', () => {
+        const profile = getProfile();
+        const isPeriod = document.getElementById('logPeriodToggle').checked;
+        const notes = document.getElementById('logNotesInput').value.trim();
+        const energy = Number(document.getElementById('energySlider').value);
+        const pain = Number(document.getElementById('painSlider').value);
+
+        const isEmpty = !isPeriod && !draftFlow && draftMoods.size === 0 && draftSymptoms.size === 0 && !notes && energy === 3 && pain === 1;
+        if (isEmpty) {
+          delete profile.logs[activeLogDate];
+        } else {
+          profile.logs[activeLogDate] = {
+            isPeriod,
+            flow: draftFlow,
+            moods: Array.from(draftMoods),
+            symptoms: Array.from(draftSymptoms),
+            energy,
+            pain,
+            notes
+          };
+        }
+        saveState();
+        closeLogSheet();
+        renderAll();
+        showToast(`Saved log for ${prettyDate(activeLogDate)}`);
+      });
+
+      document.getElementById('deleteLogBtn').addEventListener('click', () => {
+        const profile = getProfile();
+        delete profile.logs[activeLogDate];
+        saveState();
+        closeLogSheet();
+        renderAll();
+        showToast('Entry deleted');
+      });
+
+      // Today actions
+      document.getElementById('quickPeriodBtn').addEventListener('click', () => {
+        const profile = getProfile();
+        const today = todayStr();
+        const existing = profile.logs[today] || { moods: [], symptoms: [], energy: 3, pain: 1, notes: '' };
+        if (existing.isPeriod) {
+          openLogSheet(today);
+          return;
+        }
+        profile.logs[today] = { ...existing, isPeriod: true, flow: existing.flow || 'Medium' };
+        saveState();
+        renderAll();
+        showToast('Period start logged for today');
+      });
+
+      document.getElementById('quickLogTodayBtn').addEventListener('click', () => openLogSheet(todayStr()));
+
+      document.getElementById('onboardSaveBtn').addEventListener('click', () => {
+        const d = document.getElementById('onboardDate').value;
+        if (!d) { showToast('Pick a start date first'); return; }
+        const profile = getProfile();
+        for (let i = 0; i < Math.min(profile.periodLength, 5); i++) {
+          const dayStr = addDays(d, i);
+          if (dayStr <= todayStr()) {
+            profile.logs[dayStr] = {
+              isPeriod: true,
+              flow: i === 0 || i === 1 ? 'Medium' : 'Light',
+              moods: [],
+              symptoms: i === 0 ? ['Cramps'] : [],
+              energy: i === 0 ? 2 : 3,
+              pain: i === 0 ? 3 : 1,
+              notes: ''
+            };
+          }
+        }
+        saveState();
+        renderAll();
+        showToast('Cycle tracking started');
+      });
+
+      document.getElementById('loadSampleBtn').addEventListener('click', () => {
+        const profile = getProfile();
+        const today = todayStr();
+        const offsets = [94, 66, 37, 9];
+        offsets.forEach((off, idx) => {
+          const start = addDays(today, -off);
+          const len = idx % 2 === 0 ? 5 : 4;
+          for (let i = 0; i < len; i++) {
+            const ds = addDays(start, i);
+            profile.logs[ds] = {
+              isPeriod: true,
+              flow: i === 1 ? 'Heavy' : i === 0 || i === 2 ? 'Medium' : 'Light',
+              moods: i === 0 ? ['Tired', 'Sensitive'] : ['Calm'],
+              symptoms: i === 0 ? ['Cramps', 'Fatigue'] : i === 1 ? ['Cramps', 'Bloating'] : [],
+              energy: i === 0 ? 2 : 3,
+              pain: i === 0 ? 3 : i === 1 ? 2 : 1,
+              notes: i === 0 ? 'Sample cycle start entry' : ''
+            };
+          }
+        });
+        saveState();
+        renderAll();
+        showToast('Loaded 4 sample cycles');
+      });
+
+      // Calendar navigation
+      document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        calMonth -= 1;
+        if (calMonth < 0) { calMonth = 11; calYear -= 1; }
+        renderCalendar(getProfile(), computeCycleStats(getProfile()));
+      });
+      document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        calMonth += 1;
+        if (calMonth > 11) { calMonth = 0; calYear += 1; }
+        renderCalendar(getProfile(), computeCycleStats(getProfile()));
+      });
+      document.getElementById('calTodayBtn').addEventListener('click', () => {
+        const now = new Date();
+        calYear = now.getFullYear();
+        calMonth = now.getMonth();
+        renderCalendar(getProfile(), computeCycleStats(getProfile()));
+      });
+      document.getElementById('calGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('.cal-cell[data-date]');
+        if (btn) openLogSheet(btn.dataset.date);
+      });
+
+      // Log view
+      document.getElementById('quickLogDatePicker').value = todayStr();
+      document.getElementById('openDateLogBtn').addEventListener('click', () => {
+        const d = document.getElementById('quickLogDatePicker').value || todayStr();
+        openLogSheet(d);
+      });
+      document.getElementById('logListWrap').addEventListener('click', (e) => {
+        const row = e.target.closest('.log-item[data-date]');
+        if (row) openLogSheet(row.dataset.date);
+      });
+
+      // Profiles
+      document.getElementById('profileSelect').addEventListener('change', (e) => {
+        state.activeProfileId = e.target.value;
+        saveState();
+        renderAll();
+        showToast(`Switched to ${getProfile().name}`);
+      });
+      document.getElementById('addProfileBtn').addEventListener('click', () => {
+        const name = prompt('Profile name:');
+        if (!name || !name.trim()) return;
+        const p = defaultProfile(name.trim());
+        state.profiles.push(p);
+        state.activeProfileId = p.id;
+        saveState();
+        renderAll();
+        showToast(`Added ${p.name}`);
+      });
+      document.getElementById('renameProfileBtn').addEventListener('click', () => {
+        const p = getProfile();
+        const name = prompt('Rename profile:', p.name);
+        if (!name || !name.trim()) return;
+        p.name = name.trim();
+        saveState();
+        renderAll();
+      });
+      document.getElementById('deleteProfileBtn').addEventListener('click', () => {
+        if (state.profiles.length <= 1) return;
+        const p = getProfile();
+        if (!confirm(`Delete profile "${p.name}" and all its local logs?`)) return;
+        state.profiles = state.profiles.filter((x) => x.id !== p.id);
+        state.activeProfileId = state.profiles[0].id;
+        saveState();
+        renderAll();
+        showToast('Profile deleted');
+      });
+
+      // Settings inputs
+      document.getElementById('cycleLenInput').addEventListener('change', (e) => {
+        const v = Math.min(60, Math.max(18, Number(e.target.value) || 28));
+        getProfile().cycleLength = v;
+        saveState();
+        renderAll();
+      });
+      document.getElementById('periodLenInput').addEventListener('change', (e) => {
+        const v = Math.min(14, Math.max(1, Number(e.target.value) || 5));
+        getProfile().periodLength = v;
+        saveState();
+        renderAll();
+      });
+      document.getElementById('autoAvgToggle').addEventListener('change', (e) => {
+        getProfile().autoAverage = e.target.checked;
+        saveState();
+        renderAll();
+      });
+      document.getElementById('reminderDaysInput').addEventListener('change', (e) => {
+        const v = Math.min(7, Math.max(0, Number(e.target.value) || 0));
+        getProfile().reminderDays = v;
+        saveState();
+        renderAll();
+      });
+      document.getElementById('testNotifBtn').addEventListener('click', async () => {
+        if (!('Notification' in window)) {
+          showToast('Notifications not supported in this browser');
+          return;
+        }
+        try {
+          const perm = await Notification.requestPermission();
+          if (perm === 'granted') {
+            new Notification('LunaCycle Reminder Preview', {
+              body: 'Local notifications are enabled on this device.',
+              icon: './icons/icon-192.png'
+            });
+          } else {
+            showToast('Notification permission denied');
+          }
+        } catch {
+          showToast('Open over HTTPS or localhost for notifications');
+        }
+      });
+
+      // Theme toggle
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        state.darkMode = !state.darkMode;
+        saveState();
+        applyTheme();
+      });
+
+      // Export / Import
+      function downloadBlob(content, filename, type) {
+        const blob = new Blob([content], { type });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 500);
+      }
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        downloadBlob(JSON.stringify(state, null, 2), `lunacycle-backup-${todayStr()}.json`, 'application/json');
+        showToast('Exported JSON backup');
+      });
+      document.getElementById('importJsonBtn').addEventListener('click', () => {
+        document.getElementById('importFileInput').click();
+      });
+      document.getElementById('importFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed || !Array.isArray(parsed.profiles) || !parsed.profiles.length) {
+              throw new Error('Invalid format');
+            }
+            state = parsed;
+            saveState();
+            applyTheme();
+            renderAll();
+            showToast('Backup imported successfully');
+          } catch {
+            showToast('Could not read JSON backup file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const p = getProfile();
+        const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const rows = [['Profile', 'Date', 'PeriodDay', 'Flow', 'Moods', 'Symptoms', 'Energy', 'Pain', 'Notes']];
+        Object.keys(p.logs).sort().forEach((d) => {
+          const l = p.logs[d];
+          rows.push([
+            p.name, d, l.isPeriod ? 'Yes' : 'No', l.flow || '',
+            (l.moods || []).join('; '), (l.symptoms || []).join('; '),
+            l.energy ?? '', l.pain ?? '', l.notes || ''
+          ]);
+        });
+        const csv = rows.map((r) => r.map(csvEsc).join(',')).join('\n');
+        downloadBlob(csv, `lunacycle-${p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${todayStr()}.csv`, 'text/csv');
+        showToast('Exported CSV');
+      });
+      document.getElementById('clearProfileBtn').addEventListener('click', () => {
+        const p = getProfile();
+        if (!confirm(`Clear all logged dates for "${p.name}"?`)) return;
+        p.logs = {};
+        saveState();
+        renderAll();
+        showToast('Profile logs cleared');
+      });
+
+      // PIN Lock
+      let pinMode = 'unlock'; // 'unlock' | 'set'
+      let pinBuffer = '';
+
+      function updatePinDots() {
+        document.querySelectorAll('#pinDots .pin-dot').forEach((dot, i) => {
+          dot.classList.toggle('filled', i < pinBuffer.length);
+        });
+      }
+      function openPinModal(mode) {
+        pinMode = mode;
+        pinBuffer = '';
+        updatePinDots();
+        document.getElementById('pinError').textContent = '';
+        document.getElementById('pinTitle').textContent = mode === 'set' ? 'Set 4-Digit PIN' : 'Enter Privacy PIN';
+        document.getElementById('pinSubtitle').textContent = mode === 'set'
+          ? 'Saved locally on this device only'
+          : 'Unlock LunaCycle on this device';
+        document.getElementById('pinCancelBtn').style.visibility = mode === 'set' ? 'visible' : 'hidden';
+        document.getElementById('pinOverlay').classList.add('open');
+      }
+      function closePinModal() {
+        document.getElementById('pinOverlay').classList.remove('open');
+        pinBuffer = '';
+      }
+      document.getElementById('pinSetBtn').addEventListener('click', () => openPinModal('set'));
+      document.getElementById('pinClearBtn').addEventListener('click', () => {
+        state.pin = null;
+        saveState();
+        renderAll();
+        showToast('PIN lock disabled');
+      });
+      document.getElementById('lockNowBtn').addEventListener('click', () => {
+        if (state.pin) openPinModal('unlock');
+      });
+      document.getElementById('pinCancelBtn').addEventListener('click', () => {
+        if (pinMode === 'set') closePinModal();
+      });
+      document.getElementById('pinBackBtn').addEventListener('click', () => {
+        pinBuffer = pinBuffer.slice(0, -1);
+        updatePinDots();
+      });
+      document.querySelectorAll('#pinPad .pin-key[data-digit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (pinBuffer.length >= 4) return;
+          pinBuffer += btn.dataset.digit;
+          updatePinDots();
+          if (pinBuffer.length === 4) {
+            if (pinMode === 'set') {
+              state.pin = pinBuffer;
+              saveState();
+              closePinModal();
+              renderAll();
+              showToast('4-digit PIN enabled');
+            } else {
+              if (pinBuffer === state.pin) {
+                closePinModal();
+              } else {
+                document.getElementById('pinError').textContent = 'Incorrect PIN. Try again.';
+                pinBuffer = '';
+                setTimeout(updatePinDots, 150);
+              }
+            }
+          }
+        });
+      });
+
+      // Install Prompt & Service Worker
+      let deferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        document.getElementById('nativePromptWrap').style.display = 'block';
+        document.getElementById('installBtn').querySelector('span').textContent = 'Install App';
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        document.getElementById('nativePromptWrap').style.display = 'none';
+        document.getElementById('installModal').classList.remove('open');
+        showToast('LunaCycle installed');
+      });
+
+      document.getElementById('installBtn').addEventListener('click', () => {
+        document.getElementById('installModal').classList.add('open');
+      });
+      document.getElementById('closeInstallModalBtn').addEventListener('click', () => {
+        document.getElementById('installModal').classList.remove('open');
+      });
+      document.getElementById('installModal').addEventListener('click', (e) => {
+        if (e.target.id === 'installModal') document.getElementById('installModal').classList.remove('open');
+      });
+      document.getElementById('triggerNativeInstallBtn').addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        document.getElementById('nativePromptWrap').style.display = 'none';
+      });
+
+      const swStatus = document.getElementById('swStatusText');
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        navigator.serviceWorker.register('./sw.js')
+          .then(() => { swStatus.textContent = 'Ready for offline install'; })
+          .catch(() => { swStatus.textContent = 'Service worker failed to register'; });
+      } else {
+        swStatus.textContent = 'Serve via HTTPS or localhost to enable offline install';
+      }
+
+      // Hash routing for PWA shortcuts
+      if (location.hash === '#calendar') switchTab('calendar');
+      else if (location.hash === '#log') switchTab('log');
+
+      // Init
+      applyTheme();
+      renderAll();
+      if (state.pin) openPinModal('unlock');
+    })();
+  </script>
+</body>
+</html>

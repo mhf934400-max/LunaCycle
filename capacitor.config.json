@@ -1,0 +1,17 @@
+{
+  "appId": "com.lunacycle.tracker",
+  "appName": "LunaCycle",
+  "webDir": "dist",
+  "backgroundColor": "#FBF6F5",
+  "android": {
+    "backgroundColor": "#FBF6F5",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "style": "DEFAULT",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}
